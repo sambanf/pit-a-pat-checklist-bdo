@@ -1,0 +1,98 @@
+@import 'tailwindcss';
+
+:root {
+	color-scheme: dark;
+	--brand-accent: #f59e0b;
+	--brand-accent-hover: #fbbf24;
+	--scrollbar-track: #141720;
+	--scrollbar-thumb: #3b4254;
+	accent-color: var(--brand-accent);
+	scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+	scrollbar-width: thin;
+}
+
+/* Legacy fallback for browsers without scrollbar-color support */
+@supports not (scrollbar-color: auto) {
+	:root,
+	.custom-scroll {
+		scrollbar-width: auto;
+	}
+
+	::-webkit-scrollbar {
+		width: 8px;
+		height: 8px;
+	}
+
+	::-webkit-scrollbar-track {
+		background: var(--scrollbar-track);
+	}
+
+	::-webkit-scrollbar-thumb {
+		background: var(--scrollbar-thumb);
+		border-radius: 4px;
+	}
+}
+
+/* Progressive enhancement fallback for browsers without accent-color */
+@supports not (accent-color: #f59e0b) {
+	input[type='checkbox'].bdo-checkbox {
+		position: absolute !important;
+		clip-path: inset(50%) !important;
+		overflow: hidden !important;
+		width: 1px !important;
+		height: 1px !important;
+		margin: -1px !important;
+		padding: 0 !important;
+		border: 0 !important;
+		white-space: nowrap !important;
+	}
+
+	.bdo-checkbox-label {
+		position: relative;
+		padding-left: 1.75rem;
+		cursor: pointer;
+		display: inline-flex;
+		align-items: center;
+	}
+
+	input[type='checkbox'].bdo-checkbox + .bdo-checkbox-box::before {
+		content: '';
+		position: absolute;
+		left: 0;
+		top: 50%;
+		transform: translateY(-50%);
+		width: 1.125rem;
+		height: 1.125rem;
+		border: 2px solid #52525b;
+		background: #181b24;
+		border-radius: 4px;
+		box-sizing: border-box;
+	}
+
+	input[type='checkbox'].bdo-checkbox:focus-visible + .bdo-checkbox-box::before {
+		outline: 2px solid #fbbf24;
+		outline-offset: 2px;
+	}
+
+	input[type='checkbox'].bdo-checkbox:checked + .bdo-checkbox-box::before {
+		background-color: var(--brand-accent);
+		border-color: var(--brand-accent);
+	}
+
+	input[type='checkbox'].bdo-checkbox:checked + .bdo-checkbox-box::after {
+		content: '✓';
+		position: absolute;
+		left: 0.22rem;
+		top: 50%;
+		transform: translateY(-50%);
+		color: #0d0f14;
+		font-weight: 800;
+		font-size: 0.8rem;
+	}
+}
+
+/* Defer off-screen rendering for long recipe/material lists */
+.deferred-row {
+	content-visibility: auto;
+	contain-intrinsic-size: auto none auto 48px;
+}

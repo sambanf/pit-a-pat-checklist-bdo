@@ -1,0 +1,42 @@
+# Woodpecker CI — Pit-A-Pat Checklist BDO
+#
+# Pipeline:
+#   1. check  : install deps, typecheck (svelte-check), and build SvelteKit (all push & PR)
+#   2. deploy : build Docker image & restart container on server port 3010 (push to `main` / manual)
+#
+# Prerequisites:
+#   - Woodpecker agent runs on the same Docker/CasaOS host.
+#   - Repo is marked "Trusted" in Woodpecker (Settings -> Project -> Trusted) to mount /var/run/docker.sock.
+#   - Uses port 3010 (different from WarungPrana on port 3000).
+
+when:
+  - event: [push, pull_request, manual]
+
+steps:
+  - name: check
+    image: node:24-alpine
+    commands:
+      - npm ci --no-audit --no-fund
+      - npm run check
+      - npm run build
+
+  - name: deploy
+    image: docker:27-cli
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    commands:
+      - docker compose -f docker-compose.prod.yml -p pit-a-pat-checklist-bdo up -d --build --remove-orphans
+      # Wait until container healthcheck passes (max ~90s)
+      - |
+        for i in $$(seq 1 30); do
+          STATUS=$$(docker inspect -f '{{.State.Health.Status}}' pit-a-pat-checklist-bdo 2>/dev/null || echo "starting")
+          echo "Container status: $$STATUS"
+          if [ "$$STATUS" = "healthy" ]; then exit 0; fi
+          if [ "$$STATUS" = "unhealthy" ]; then docker logs --tail 50 pit-a-pat-checklist-bdo; exit 1; fi
+          sleep 3
+        done
+        echo "Container did not become healthy in time"; docker logs --tail 50 pit-a-pat-checklist-bdo; exit 1
+      - docker image prune -f
+    when:
+      - event: [push, manual]
+        branch: main

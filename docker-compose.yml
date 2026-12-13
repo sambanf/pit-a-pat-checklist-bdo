@@ -1,0 +1,44 @@
+# Compose for CasaOS / manual Docker deployment (port 3010 — separate from WarungPrana on 3000)
+name: pit-a-pat-checklist-bdo
+services:
+  pit-a-pat-checklist-bdo:
+    image: pit-a-pat-checklist-bdo:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pit-a-pat-checklist-bdo
+    restart: unless-stopped
+    ports:
+      - target: 3010
+        published: "3010"
+        protocol: tcp
+    environment:
+      - TZ=Asia/Jakarta
+      - PORT=3010
+    x-casaos:
+      envs:
+        - container: TZ
+          description:
+            en_us: Timezone
+      ports:
+        - container: "3010"
+          description:
+            en_us: Web UI Port
+
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: pit-a-pat-checklist-bdo
+  author: Pit-A-Pat Checklist BDO
+  category: Gaming
+  description:
+    en_us: Interactive Black Desert Online crafting checklist for every bdolytics.com recipe (Raw Materials, Bottom-Up Steps, and Full Recipe Tree).
+  developer: Pit-A-Pat
+  index: /
+  port_map: "3010"
+  scheme: http
+  tagline:
+    en_us: Universal BDO Crafting Checklist powered by bdolytics.com
+  title:
+    en_us: Pit-A-Pat Checklist BDO

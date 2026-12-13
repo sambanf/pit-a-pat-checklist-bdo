@@ -1,0 +1,16 @@
+# Compose for automatic deployment via Woodpecker CI.
+# Uses port 3010 (separate from WarungPrana on port 3000).
+name: pit-a-pat-checklist-bdo
+services:
+  pit-a-pat-checklist-bdo:
+    image: pit-a-pat-checklist-bdo:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: pit-a-pat-checklist-bdo
+    restart: unless-stopped
+    ports:
+      - "3010:3010"
+    environment:
+      - TZ=Asia/Jakarta
+      - PORT=3010
