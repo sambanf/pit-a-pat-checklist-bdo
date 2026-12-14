@@ -53,6 +53,7 @@
 				<button
 					type="button"
 					onclick={() => onToggleCollapse(node.nodePath)}
+					aria-expanded={!isCollapsed}
 					aria-label={isCollapsed ? 'Expand sub-ingredients' : 'Collapse sub-ingredients'}
 					class="flex h-6 w-6 shrink-0 items-center justify-center rounded text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
 				>
@@ -87,12 +88,15 @@
 					{/if}
 					<span class="min-w-0 flex-1 truncate text-xs sm:text-sm">
 						<span
-							class="font-mono font-semibold {isDone ? 'text-zinc-500' : 'text-amber-300'}"
+							class="font-mono {isDone ? 'text-zinc-500' : 'text-zinc-400'}"
 							title={`Exact proc-adjusted: ${formatQty(node.scaledQuantity)}`}
 						>
-							{formatCeilQty(node.scaledQuantity)}×
+							{formatQty(node.baseQuantity)} × {formatQty(node.parentCraftRuns)} =
+							<span class="font-semibold {isDone ? 'text-zinc-500' : 'text-amber-300'}">
+								{formatCeilQty(node.scaledQuantity)}
+							</span>
 						</span>
-						<span class="ml-1 font-medium {isDone ? 'text-zinc-400 line-through' : grade.text}">
+						<span class="ml-1.5 font-medium {isDone ? 'text-zinc-400 line-through' : grade.text}">
 							{node.name}
 						</span>
 					</span>

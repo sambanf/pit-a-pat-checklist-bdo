@@ -43,10 +43,8 @@
 	let errorMessage = $state('');
 	let toastMessage = $state('');
 
-	let activeTab = $state<'raw' | 'steps' | 'tree'>('raw');
 	let treeHideDone = $state(false);
 	let treeCascade = $state(true);
-	let collapsedPaths = $state<Set<string>>(new Set());
 	let importFileInput = $state<HTMLInputElement | null>(null);
 
 	function showToast(msg: string) {
@@ -113,9 +111,11 @@
 	const craftSteps = $derived(activeTree ? aggregateBottomUpSteps(activeTree) : []);
 	const allTreePaths = $derived(activeTree ? collectAllTreePaths(activeTree) : []);
 
+	const activeTab = $derived(checklistStore.activeTab);
 	const doneRawSet = $derived(new Set(activeProgress.doneRawIds));
 	const doneStepSet = $derived(new Set(activeProgress.doneStepKeys));
 	const doneTreeSet = $derived(new Set(activeProgress.doneTreePaths));
+	const collapsedPaths = $derived(new Set(activeProgress.collapsedTreePaths ?? []));
 
 	const rawDoneCount = $derived(rawMaterials.filter((m) => doneRawSet.has(m.itemId)).length);
 	const stepsDoneCount = $derived(craftSteps.filter((s) => doneStepSet.has(s.recipeKey)).length);
@@ -138,27 +138,24 @@
 	);
 
 	function toggleCollapse(nodePath: string) {
-		const next = new Set(collapsedPaths);
-		if (next.has(nodePath)) next.delete(nodePath);
-		else next.add(nodePath);
-		collapsedPaths = next;
+		checklistStore.toggleCollapsedTreePath(checklistStore.activeRecipeKey, nodePath);
 	}
 
 	function expandAllTree() {
-		collapsedPaths = new Set();
+		checklistStore.setCollapsedTreePaths(checklistStore.activeRecipeKey, []);
 	}
 
 	function collapseDeepTree() {
 		if (!activeTree) return;
-		const next = new Set<string>();
+		const next: string[] = [];
 		function walk(n: RecipeTreeNode) {
 			if (n.depth >= 1 && n.children.length > 0) {
-				next.add(n.nodePath);
+				next.push(n.nodePath);
 			}
 			for (const c of n.children) walk(c);
 		}
 		walk(activeTree);
-		collapsedPaths = next;
+		checklistStore.setCollapsedTreePaths(checklistStore.activeRecipeKey, next);
 	}
 
 	function handleExport() {
@@ -297,7 +294,6 @@
 					savedRecipes={checklistStore.recipes}
 					onSelect={(key) => {
 						checklistStore.selectRecipe(key);
-						collapsedPaths = new Set();
 					}}
 					onRemoveSaved={(key) => checklistStore.removeSavedRecipe(key)}
 				/>
@@ -444,7 +440,22 @@
 						<div class="mb-4 flex flex-wrap items-center gap-1.5 border-b border-zinc-800 pb-3">
 							<button
 								type="button"
-								onclick={() => (activeTab = 'raw')}
+								onclick={() => checklistStore.setActiveTab('tree')}
+								class="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition {activeTab ===
+								'tree'
+									? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40'
+									: 'bg-zinc-800/50 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'}"
+							>
+								<GitBranch class="h-4 w-4" />
+								Full Recipe Tree
+								<span class="rounded bg-zinc-900/90 px-1.5 py-0.5 font-mono text-[10px]">
+									{treeDoneCount}/{allTreePaths.length}
+								</span>
+							</button>
+
+							<button
+								type="button"
+								onclick={() => checklistStore.setActiveTab('raw')}
 								class="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition {activeTab ===
 								'raw'
 									? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40'
@@ -459,7 +470,7 @@
 
 							<button
 								type="button"
-								onclick={() => (activeTab = 'steps')}
+								onclick={() => checklistStore.setActiveTab('steps')}
 								class="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition {activeTab ===
 								'steps'
 									? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40'
@@ -469,21 +480,6 @@
 								Bottom-Up Steps
 								<span class="rounded bg-zinc-900/90 px-1.5 py-0.5 font-mono text-[10px]">
 									{stepsDoneCount}/{craftSteps.length}
-								</span>
-							</button>
-
-							<button
-								type="button"
-								onclick={() => (activeTab = 'tree')}
-								class="inline-flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold transition {activeTab ===
-								'tree'
-									? 'bg-amber-500/20 text-amber-300 ring-1 ring-amber-400/40'
-									: 'bg-zinc-800/50 text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200'}"
-							>
-								<GitBranch class="h-4 w-4" />
-								Full Recipe Tree
-								<span class="rounded bg-zinc-900/90 px-1.5 py-0.5 font-mono text-[10px]">
-									{treeDoneCount}/{allTreePaths.length}
 								</span>
 							</button>
 						</div>

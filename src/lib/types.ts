@@ -68,6 +68,7 @@ export interface RecipeTreeNode {
 	icon: string;
 	grade: number;
 	baseQuantity: number;
+	parentCraftRuns: number;
 	scaledQuantity: number;
 	craftRuns: number;
 	depth: number;
@@ -123,6 +124,7 @@ export interface RecipeProgressData {
 	doneTreePaths: string[];
 	doneRawIds: number[];
 	doneStepKeys: string[];
+	collapsedTreePaths?: string[];
 	buyOverrides: string[]; // nodePaths toggled to "Buy instead of craft"
 	groupSelections: Record<string, number>; // groupId or nodePath -> selected itemId
 	updatedAt: number;

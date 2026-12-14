@@ -5,8 +5,11 @@ import type { RecipeProgressData, RecipeTreeNode } from './types';
 const STORAGE_KEY = 'pit-a-pat-bdo-checklists-v1';
 export const DEFAULT_RECIPE_KEY = '1407:d08c075d84ae'; // [Party] Harmony Draught - Edania
 
+export type ChecklistTab = 'tree' | 'raw' | 'steps';
+
 interface PersistedState {
 	activeRecipeKey: string;
+	activeTab?: ChecklistTab;
 	recipes: Record<string, RecipeProgressData>;
 }
 
@@ -17,6 +20,7 @@ function createEmptyProgress(recipeKey: string): RecipeProgressData {
 		doneTreePaths: [],
 		doneRawIds: [],
 		doneStepKeys: [],
+		collapsedTreePaths: [],
 		buyOverrides: [],
 		groupSelections: {},
 		updatedAt: Date.now()
@@ -25,6 +29,7 @@ function createEmptyProgress(recipeKey: string): RecipeProgressData {
 
 class ChecklistStore {
 	activeRecipeKey = $state<string>(DEFAULT_RECIPE_KEY);
+	activeTab = $state<ChecklistTab>('tree');
 	recipes = $state<Record<string, RecipeProgressData>>({});
 	hydrated = $state(false);
 
@@ -42,6 +47,13 @@ class ChecklistStore {
 				if (parsed.activeRecipeKey && typeof parsed.activeRecipeKey === 'string') {
 					this.activeRecipeKey = parsed.activeRecipeKey;
 				}
+				if (
+					parsed.activeTab === 'tree' ||
+					parsed.activeTab === 'raw' ||
+					parsed.activeTab === 'steps'
+				) {
+					this.activeTab = parsed.activeTab;
+				}
 				if (parsed.recipes && typeof parsed.recipes === 'object') {
 					this.recipes = parsed.recipes;
 				}
@@ -58,6 +70,7 @@ class ChecklistStore {
 		try {
 			const payload: PersistedState = {
 				activeRecipeKey: this.activeRecipeKey,
+				activeTab: this.activeTab,
 				recipes: this.recipes
 			};
 			localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
@@ -85,6 +98,11 @@ class ChecklistStore {
 		this.persist();
 	}
 
+	setActiveTab(tab: ChecklistTab) {
+		this.activeTab = tab;
+		this.persist();
+	}
+
 	setCraftBatches(recipeKey: string, batches: number) {
 		const entry = this.ensureRecipe(recipeKey);
 		entry.craftBatches = Math.max(1, Math.min(99999, Math.floor(batches) || 1));
@@ -95,6 +113,7 @@ class ChecklistStore {
 	toggleTreeNode(recipeKey: string, node: RecipeTreeNode, cascadeChildren = true) {
 		const entry = this.ensureRecipe(recipeKey);
 		const set = new Set(entry.doneTreePaths);
+		const collapsed = new Set(entry.collapsedTreePaths ?? []);
 		const willCheck = !set.has(node.nodePath);
 
 		if (willCheck) {
@@ -104,6 +123,9 @@ class ChecklistStore {
 					set.add(desc);
 				}
 			}
+			if (node.children.length > 0) {
+				collapsed.add(node.nodePath);
+			}
 		} else {
 			set.delete(node.nodePath);
 			if (cascadeChildren) {
@@ -111,9 +133,33 @@ class ChecklistStore {
 					set.delete(desc);
 				}
 			}
+			if (node.children.length > 0) {
+				collapsed.delete(node.nodePath);
+			}
 		}
 
 		entry.doneTreePaths = Array.from(set);
+		entry.collapsedTreePaths = Array.from(collapsed);
+		entry.updatedAt = Date.now();
+		this.persist();
+	}
+
+	toggleCollapsedTreePath(recipeKey: string, nodePath: string) {
+		const entry = this.ensureRecipe(recipeKey);
+		const collapsed = new Set(entry.collapsedTreePaths ?? []);
+		if (collapsed.has(nodePath)) {
+			collapsed.delete(nodePath);
+		} else {
+			collapsed.add(nodePath);
+		}
+		entry.collapsedTreePaths = Array.from(collapsed);
+		entry.updatedAt = Date.now();
+		this.persist();
+	}
+
+	setCollapsedTreePaths(recipeKey: string, paths: string[]) {
+		const entry = this.ensureRecipe(recipeKey);
+		entry.collapsedTreePaths = [...paths];
 		entry.updatedAt = Date.now();
 		this.persist();
 	}
@@ -186,6 +232,7 @@ class ChecklistStore {
 		entry.doneTreePaths = [];
 		entry.doneRawIds = [];
 		entry.doneStepKeys = [];
+		entry.collapsedTreePaths = [];
 		entry.updatedAt = Date.now();
 		this.persist();
 	}
@@ -211,6 +258,7 @@ class ChecklistStore {
 				version: 1,
 				exportedAt: new Date().toISOString(),
 				activeRecipeKey: this.activeRecipeKey,
+				activeTab: this.activeTab,
 				recipes: this.recipes
 			},
 			null,
@@ -227,6 +275,13 @@ class ChecklistStore {
 			this.recipes = parsed.recipes;
 			if (parsed.activeRecipeKey && typeof parsed.activeRecipeKey === 'string') {
 				this.activeRecipeKey = parsed.activeRecipeKey;
+			}
+			if (
+				parsed.activeTab === 'tree' ||
+				parsed.activeTab === 'raw' ||
+				parsed.activeTab === 'steps'
+			) {
+				this.activeTab = parsed.activeTab;
 			}
 			this.ensureRecipe(this.activeRecipeKey);
 			this.persist();
